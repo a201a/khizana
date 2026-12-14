@@ -1,0 +1,42 @@
+{
+ "html_bytes": 138680,
+ "html_sha256": "533355926590dd2d0ac72a8820027c30800812e7d75ad856467bf49495a8ce28",
+ "chunks": [
+  {
+   "name": "p00.b64",
+   "sha256": "08a05df7717324df7fed4ea5136b25b61ca0e04be435bd7de302051f261f1e95"
+  },
+  {
+   "name": "p01.b64",
+   "sha256": "208220a72365569c58373a3b54416eedc22bbaf7e30c2552e3d2cd338e2d85ec"
+  },
+  {
+   "name": "p02.b64",
+   "sha256": "cc411316fe2877cebcba04c5bfed27312dfd6fb7f0da8331aec978de79a8591e"
+  },
+  {
+   "name": "p03.b64",
+   "sha256": "89c672c8d12e9968aee3655f0afbf4d34a85e41d7ae1cd6e0ee62053b41d68be"
+  },
+  {
+   "name": "p04.b64",
+   "sha256": "b913a0236ae6e303ab4cbf5ef5ec222876712da3adbde7f5a60309ad5ef1afef"
+  },
+  {
+   "name": "p05.b64",
+   "sha256": "595828391880d82274bb09a92b0fd812e72e5f489348f3e3e76d9d21754a27d3"
+  },
+  {
+   "name": "p06.b64",
+   "sha256": "63919492127d7fa733a345429e27ce57aa558e9f66a158fc46ba4eb149a56b2a"
+  },
+  {
+   "name": "p07.b64",
+   "sha256": "a23a7518870357bd64b19a34b010f5b63f382d7187649bd17a9c9a8ec0c17edf"
+  },
+  {
+   "name": "p08.b64",
+   "sha256": "60f16036ba9d2dcc887c721cc101ed599737b5866b8c720a64179b0891c381c3"
+  }
+ ]
+}

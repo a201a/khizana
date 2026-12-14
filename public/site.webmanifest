@@ -1,0 +1,15 @@
+{
+  "name": "خِزانة",
+  "short_name": "خِزانة",
+  "description": "أرشيف وثائقي لمصادر الإمامية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#EBE4D5",
+  "theme_color": "#EBE4D5",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
