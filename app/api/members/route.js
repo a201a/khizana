@@ -1,12 +1,12 @@
 import { sql, ensureSchema } from "../../../lib/db.js";
 import { guardOwner, json } from "../../../lib/guard.js";
 import { isOwner } from "../../../lib/roles.js";
+import { hashPassword, strongEnough } from "../../../lib/password.js";
 
 export const dynamic = "force-dynamic";
 
 const MAX_MEMBERS = 200;
-const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
-const STATUSES = new Set(["approved", "rejected", "suspended"]);
+const EMAIL = /^[^\s@]{1,64}@[^s@]{1,255}\.[^s@]{2,}$/;
 
 async function bodyOf(req) {
   try {
@@ -29,38 +29,52 @@ export async function GET(req) {
   return json({ members: rows });
 }
 
-// إضافة محرر معتمد مباشرة
+// إضافة محرر معتمد مباشرة بكلمة مرور أولية
 export async function POST(req) {
   const g = await guardOwner(req);
   if (g.res) return g.res;
-  const email = emailOf(await bodyOf(req));
+  const b = await bodyOf(req);
+  const email = emailOf(b);
+  const password = String(b?.password || "");
   if (!email) return json({ error: "bad_email" }, 400);
+  if (!strongEnough(password)) return json({ error: "weak_password" }, 400);
   if (isOwner(email)) return json({ error: "exists" }, 409);
   await ensureSchema();
   const q = sql();
   const n = await q`SELECT count(*)::int AS n FROM members`;
   if (n[0].n >= MAX_MEMBERS) return json({ error: "limit" }, 400);
-  const rows = await q`INSERT INTO members (email, status, decided_at, decided_by)
-    VALUES (${email}, 'approved', now(), ${g.user.email})
-    ON CONFLICT (email) DO UPDATE SET status = 'approved', decided_at = now(), decided_by = ${g.user.email}
-    WHERE members.status <> 'approved' RETURNING email`;
+  const name = String(b?.name || "").trim().slice(0, 80);
+  const hash = await hashPassword(password);
+  const rows = await q`INSERT INTO members (email, name, status, password_hash, decided_at, decided_by)
+    VALUES (${email}, ${name}, 'approved', ${hash}, now(), ${g.user.email})
+    ON CONFLICT (email) DO NOTHING RETURNING email`;
   if (!rows.length) return json({ error: "exists" }, 409);
   return json({ ok: true });
 }
 
-// قبول أو رفض أو إيقاف
+// قبول أو رفض أو إيقاف، أو تعيين كلمة مرور جديدة (تُبطل جلسات صاحبها القديمة)
 export async function PATCH(req) {
   const g = await guardOwner(req);
   if (g.res) return g.res;
   const b = await bodyOf(req);
   const email = emailOf(b);
-  const status = String(b?.status || "");
-  if (!email || !STATUSES.has(status)) return json({ error: "bad_input" }, 400);
+  if (!email) return json({ error: "bad_input" }, 400);
   if (isOwner(email)) return json({ error: "owner" }, 400);
   await ensureSchema();
-  const rows = await sql()`UPDATE members SET status = ${status}, decided_at = now(), decided_by = ${g.user.email}
-    WHERE email = ${email} RETURNING email`;
-  if (!rows.length) return json({ error: "not_found" }, 404);
+  const q = sql();
+  if (b?.password !== undefined) {
+    if (!strongEnough(String(b.password))) return json({ error: "weak_password" }, 400);
+    const hash = await hashPassword(String(b.password));
+    const r = await q`UPDATE members SET password_hash = ${hash} WHERE email = ${email} RETURNING email`;
+    if (!r.length) return json({ error: "not_found" }, 404);
+  }
+  if (b?.status !== undefined) {
+    const status = String(b.status);
+    if (!["approved", "rejected", "suspended"].includes(status)) return json({ error: "bad_input" }, 400);
+    const r = await q`UPDATE members SET status = ${status}, decided_at = now(), decided_by = ${g.user.email}
+      WHERE email = ${email} RETURNING email`;
+    if (!r.length) return json({ error: "not_found" }, 404);
+  }
   return json({ ok: true });
 }
 
