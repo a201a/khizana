@@ -8,14 +8,12 @@ import { hit, clientIp } from "../../../lib/throttle.js";
 export const dynamic = "force-dynamic";
 
 const MAX_PENDING = 100;
-const EMAIL = /^[^\s@]{1,64}@[^s@]{1,255}\.[^s@]{2,}$/;
+const EMAIL = /^[^\\s@]{1,64}@[^\s@]{1,255}\\.[^\s@]{2,}$/;
 
 const meBody = (email, name, status) => ({
   signedIn: true, canEdit: status === "approved", isOwner: false, status, id: email, email, name,
 });
 
-// إنشاء حساب جديد ببريد وكلمة مرور (يبقى «قيد المراجعة» حتى يوافق المالك).
-// وإن كان صاحب حساب مرفوض داخلًا فهذا طلب جديد بعد ٢٤ ساعة من القرار.
 export async function POST(req) {
   if (!csrfOk(req)) return json({ error: "forbidden" }, 403);
   let b;
@@ -32,7 +30,6 @@ export async function POST(req) {
 
   const me = await signedIn();
   if (me) {
-    // طلب جديد من حساب مرفوض
     if (me.status === "approved" || me.status === "pending") return json(meBody(me.email, me.name, me.status));
     if (me.status === "suspended") return json({ error: "suspended" }, 403);
     const rows = await q`UPDATE members SET name = ${name}, note = ${note}, status = 'pending',
