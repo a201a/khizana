@@ -6,7 +6,7 @@ import { hashPassword, strongEnough } from "../../../lib/password.js";
 export const dynamic = "force-dynamic";
 
 const MAX_MEMBERS = 200;
-const EMAIL = /^[^\s@]{1,64}@[^s@]{1,255}\.[^s@]{2,}$/;
+const EMAIL = /^[^\\s@]{1,64}@[^\s@]{1,255}\\.[^\s@]{2,}$/;
 
 async function bodyOf(req) {
   try {
@@ -20,7 +20,6 @@ const emailOf = (b) => {
   return EMAIL.test(e) && e.length <= 254 ? e : "";
 };
 
-// قائمة الأعضاء والطلبات: للمالك فقط
 export async function GET(req) {
   const g = await guardOwner(req);
   if (g.res) return g.res;
@@ -29,7 +28,6 @@ export async function GET(req) {
   return json({ members: rows });
 }
 
-// إضافة محرر معتمد مباشرة بكلمة مرور أولية
 export async function POST(req) {
   const g = await guardOwner(req);
   if (g.res) return g.res;
@@ -52,7 +50,6 @@ export async function POST(req) {
   return json({ ok: true });
 }
 
-// قبول أو رفض أو إيقاف، أو تعيين كلمة مرور جديدة (تُبطل جلسات صاحبها القديمة)
 export async function PATCH(req) {
   const g = await guardOwner(req);
   if (g.res) return g.res;
