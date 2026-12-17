@@ -8,7 +8,7 @@ import { hit, clientIp } from "../../../lib/throttle.js";
 export const dynamic = "force-dynamic";
 
 const MAX_PENDING = 100;
-const EMAIL = /^[^\s@]{1,64}@[\s\S]{1,255}\.[^\s@]{2,}$/;
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 
 const meBody = (email, name, status) => ({
   signedIn: true, canEdit: status === "approved", isOwner: false, status, id: email, email, name,
