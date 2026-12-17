@@ -240,8 +240,10 @@
       list: function () {
         return api("/api/members").then(function (r) { return r.members; });
       },
-      add: function (email) {
-        return post("POST", "/api/members", { email: email }).catch(function (e) {
+      add: function (email, password) {
+        password = password || window.prompt("أدخل كلمة مرور أولية للمحرر (٨ أحرف على الأقل):");
+        if (!password) return Promise.reject(new Error("cancelled"));
+        return post("POST", "/api/members", { email: email, password: password }).catch(function (e) {
           if (e.status === 409) throw new Error("exists");
           throw e;
         });
