@@ -6,7 +6,7 @@ import { hashPassword, strongEnough } from "../../../lib/password.js";
 export const dynamic = "force-dynamic";
 
 const MAX_MEMBERS = 200;
-const EMAIL = /^[^\\s@]{1,64}@[^\s@]{1,255}\\.[^\s@]{2,}$/;
+const EMAIL = /^[^\s@]{1,64}@[\s\S]{1,255}\.[^\s@]{2,}$/;
 
 async function bodyOf(req) {
   try {
