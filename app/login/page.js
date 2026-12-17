@@ -71,7 +71,7 @@ export default function LoginPage() {
             <label style={{display:"grid",gap:6}}>سبب طلب الانضمام<textarea required rows={3} maxLength={500} value={form.note} onChange={change("note")} style={{...inputStyle,resize:"vertical"}}/></label>
           </>}
           {error && <p role="alert" style={{color:"#a12b2b",fontSize:14,margin:0}}>{error}</p>}
-          <button disabled={busy} type="submit" style={{border:0,borderRadius:10,padding:13,background:"#174b3c",color:"#fff",fontWeight:700,cursor:"pointer",opacity:busy?.65:1}}>{busy ? "جارٍ التنفيذ…" : mode === "login" ? "تسجيل الدخول" : "إنشاء الحساب"}</button>
+          <button disabled={busy} type="submit" style={{border:0,borderRadius:10,padding:13,background:"#174b3c",color:"#fff",fontWeight:700,cursor:"pointer",opacity:busy ? 0.65 : 1}}>{busy ? "جارٍ التنفيذ…" : mode === "login" ? "تسجيل الدخول" : "إنشاء الحساب"}</button>
         </form>
         <p style={{textAlign:"center",marginTop:20,fontSize:14}}>
           {mode === "login" ? "ليس لديك حساب؟ " : "لديك حساب بالفعل؟ "}
