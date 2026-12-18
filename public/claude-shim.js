@@ -2,15 +2,8 @@
    فوق واجهة /api في هذا المشروع، فتعمل الواجهة الحالية بلا إعادة كتابة. */
 (function () {
   "use strict";
-  // إعدادات صفحة الدخول والتسجيل (تقرؤها الواجهة)
-  window.__LOGIN_URL = "/api/auth/signin?callbackUrl=%2Fadmin";
-  window.__LOGOUT_URL = "/api/auth/signout?callbackUrl=%2F";
-  window.__AUTHCFG = {
-    login: window.__LOGIN_URL,
-    logout: window.__LOGOUT_URL,
-    register: true,
-    registerLogin: "/api/auth/signin?callbackUrl=%2Fadmin%3Fr%3D1",
-  };
+  // إعدادات الدخول والتسجيل (تقرؤها الواجهة): دخول ببريد وكلمة مرور
+  window.__AUTHCFG = { password: true, register: true };
   var H = { "x-khizana": "1" };
 
   function api(path, opt) {
@@ -23,9 +16,12 @@
       headers: Object.assign({}, H, opt.headers || {}),
     }).then(function (r) {
       if (!r.ok) {
-        var e = new Error("HTTP " + r.status);
-        e.status = r.status;
-        throw e;
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          var e = new Error("HTTP " + r.status);
+          e.status = r.status;
+          e.code = j && j.error;
+          throw e;
+        });
       }
       return r.json();
     });
@@ -230,6 +226,17 @@
     me: function () {
       return me();
     },
+    login: function (email, password) {
+      return post("POST", "/api/auth/login", { email: email, password: password }).then(function (m) {
+        meP = Promise.resolve(m);
+        return m;
+      });
+    },
+    logout: function () {
+      return post("POST", "/api/auth/logout", {}).then(function () {
+        meP = Promise.resolve({ signedIn: false, canEdit: false, isOwner: false, status: "none", id: "", email: "", name: "" });
+      });
+    },
     register: function (d) {
       return post("POST", "/api/register", d).then(function (m) {
         meP = Promise.resolve(m);
@@ -241,8 +248,6 @@
         return api("/api/members").then(function (r) { return r.members; });
       },
       add: function (email, password) {
-        password = password || window.prompt("أدخل كلمة مرور أولية للمحرر (٨ أحرف على الأقل):");
-        if (!password) return Promise.reject(new Error("cancelled"));
         return post("POST", "/api/members", { email: email, password: password }).catch(function (e) {
           if (e.status === 409) throw new Error("exists");
           throw e;
@@ -250,6 +255,9 @@
       },
       decide: function (email, status) {
         return post("PATCH", "/api/members", { email: email, status: status });
+      },
+      setPassword: function (email, password) {
+        return post("PATCH", "/api/members", { email: email, password: password });
       },
       remove: function (email) {
         return post("DELETE", "/api/members", { email: email });

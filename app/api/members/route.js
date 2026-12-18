@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 const MAX_MEMBERS = 200;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
+const STATUSES = new Set(["approved", "rejected", "suspended"]);
 
 async function bodyOf(req) {
   try {
@@ -20,6 +21,7 @@ const emailOf = (b) => {
   return EMAIL.test(e) && e.length <= 254 ? e : "";
 };
 
+// قائمة الأعضاء والطلبات: للمالك فقط
 export async function GET(req) {
   const g = await guardOwner(req);
   if (g.res) return g.res;
@@ -28,6 +30,7 @@ export async function GET(req) {
   return json({ members: rows });
 }
 
+// إضافة محرر معتمد مباشرة بكلمة مرور أولية (تُسلَّم له، وله أن يطلب تغييرها من المالك)
 export async function POST(req) {
   const g = await guardOwner(req);
   if (g.res) return g.res;
@@ -50,6 +53,7 @@ export async function POST(req) {
   return json({ ok: true });
 }
 
+// قبول أو رفض أو إيقاف، أو تعيين كلمة مرور جديدة (تُبطل جلسات صاحبها القديمة)
 export async function PATCH(req) {
   const g = await guardOwner(req);
   if (g.res) return g.res;
@@ -67,7 +71,7 @@ export async function PATCH(req) {
   }
   if (b?.status !== undefined) {
     const status = String(b.status);
-    if (!["approved", "rejected", "suspended"].includes(status)) return json({ error: "bad_input" }, 400);
+    if (!STATUSES.has(status)) return json({ error: "bad_input" }, 400);
     const r = await q`UPDATE members SET status = ${status}, decided_at = now(), decided_by = ${g.user.email}
       WHERE email = ${email} RETURNING email`;
     if (!r.length) return json({ error: "not_found" }, 404);
