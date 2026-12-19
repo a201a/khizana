@@ -401,6 +401,27 @@ footer a{margin:0}
 .mh{font-size:1.1rem;margin:22px 0 8px}.mo{margin-top:20px}.mo summary{cursor:pointer;color:var(--muted)}
 .ar .ab .btn{color:#fff;border:0;padding:7px 18px;font-size:.95rem;border-bottom:0}
 .ar .ab{display:flex;gap:12px;align-items:center}
+
+/* v-footnotes */
+sup.fnm{color:var(--gold);font-weight:700;cursor:pointer;font-size:.72em;padding:0 3px;line-height:0;user-select:none;border-radius:4px}
+sup.fnm:hover,sup.fnm:focus{background:rgba(199,169,121,.3);outline:0}
+.fns{margin-top:30px;padding-top:12px;border-top:1px solid var(--line);position:relative;font-size:.93rem;line-height:2}
+.fns::before{content:"";position:absolute;top:-1px;right:0;width:96px;border-top:2px solid var(--ink)}
+.fnh{color:var(--muted);font-size:.85rem;margin-bottom:6px}
+.fni{display:flex;gap:10px;align-items:baseline;padding:2px 6px;border-radius:6px}
+.fnn{color:var(--gold);font-weight:700;min-width:1.4em;text-align:right;flex:none}
+.fnt{font-weight:700}
+a.fnt{color:inherit;text-decoration:none;border-bottom:1px dashed var(--gold)}
+a.fnt::after{content:" ↗";font-size:.78em;color:var(--gold);font-weight:400}
+a.fnt:hover{color:var(--gold)}
+.fnback{background:none;border:0;color:var(--muted);cursor:pointer;font:inherit;padding:0 4px}
+.fnback:hover{color:var(--ink)}
+.fni.flash,sup.fnm.flash{animation:fnflash 1.6s}
+@keyframes fnflash{0%,55%{background:rgba(199,169,121,.5)}100%{background:transparent}}
+#fnpop{position:fixed;z-index:9998;max-width:min(340px,92vw);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;box-shadow:0 6px 24px rgba(0,0,0,.28);font-size:.93rem;line-height:1.95}
+#fnpop[hidden]{display:none}
+#fnpop .fnjump{display:block;margin-top:6px;background:none;border:0;color:var(--gold);cursor:pointer;font:inherit;padding:0}
+@media print{.fnback,#fnpop{display:none!important}.fns{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -518,20 +539,20 @@ const res=document.createElement("div");let cur=null;
 [...res.children].forEach(x=>{if(x.tagName==="P"&&!x.textContent.trim()&&!x.querySelector("br"))x.remove()});
 return res.innerHTML}
 const plain=h=>{const d=document.createElement("div");d.innerHTML=String(h||"").replace(/<br\s*\/?>/gi,"\n");const L=[];[...d.children].forEach(b=>{if(b.tagName==="UL"||b.tagName==="OL")[...b.children].forEach((li,i)=>L.push((b.tagName==="OL"?(i+1)+". ":"• ")+li.textContent));else if(b.tagName!=="HR")L.push(b.textContent)});return L.join("\n")};
-function docView(d){const files=d.files||[],imgs=files.filter(f=>f.kind==="image"&&okUrl(f.url)),pdfs=files.filter(f=>f.kind==="pdf"&&okUrl(f.url));
+function docView(d){FN.cur=d;const files=d.files||[],imgs=files.filter(f=>f.kind==="image"&&okUrl(f.url)),pdfs=files.filter(f=>f.kind==="pdf"&&okUrl(f.url));
 const tp=(d.topics||[]).map(t=>M.top[t]).filter(Boolean);
 return `<h1>${esc(d.title)}</h1><div class="chips"><span class="ty">${TY[d.type]||""}</span>${d.status==="draft"?`<span class="ty x">مسودة</span>`:""}${tp.map(t=>`<a class="chip" href="#t-${t.id}">${esc(t.name)}</a>`).join("")}</div>
-${d.text||d.html?`<div class="lbl">النص الأصلي المنقول</div><div class="qt${d.html?" rich":""}">${d.html?sanitizeHtml(d.html):esc(d.text)}</div>${d.html&&/<span class=/.test(d.html)?`<div class="hint">التلوين والتسطير والخط من وضع المحرر، وليست من الكتاب. والنص المنسوخ للاستشهاد خام بلا تنسيق.</div>`:""}`:""}
+${d.text||d.html?`<div class="lbl">النص الأصلي المنقول</div><div class="qt${d.html?" rich":""}">${fnQuote(d)}</div>${d.html&&/<span class=/.test(d.html)?`<div class="hint">التلوين والتسطير والخط من وضع المحرر، وليست من الكتاب. والنص المنسوخ للاستشهاد خام بلا تنسيق.</div>`:""}`:""}
 ${(d.ctx||d.nis||d.grade||d.reply)?`<div class="lbl">بيانات الإنصاف في النقل</div><table class="src">${[["السياق",d.ctx],["نوع النسبة",d.nis],["درجة الرواية عند علمائهم",d.grade],["جواب علمائهم على المسألة",d.reply]].filter(x=>x[1]).map(x=>`<tr><th>${x[0]}</th><td>${esc(x[1])}</td></tr>`).join("")}</table>`:""}
 ${imgs.length?`<div class="lbl">${d.type==="mixed"?"صورة الصفحة الأصلية":"صور الوثيقة"}</div><div class="gal">${imgs.map((f,i)=>`<img src="${esc(f.url)}" alt="${esc(d.title)}" data-act="lb-open" data-i="${i}" data-id="${esc(d.id)}">`).join("")}</div>`:""}
 ${pdfs.length?`<div class="lbl">ملفات PDF</div>${pdfs.map(f=>`<a class="lk" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name||"فتح الملف")}</a>`).join("<br>")}`:""}
 ${d.note?`<div class="lbl">ملاحظات تحريرية، وليست من النص الأصلي</div><div class="note">${esc(d.note)}</div>`:""}
-${(d.sources||[]).length?`<div class="lbl">${d.sources.length>1?"المصادر":"المصدر"}</div>`+d.sources.map((s,i)=>{const a=M.sch[s.sch]||{};const r=[["العالم",a.name?esc(a.name):""],["الكتاب",esc(s.title)],["المحقق",esc(s.editor)],["دار النشر",esc(s.pub)],["رقم الطبعة",esc(ad(s.ed||""))],["سنة النشر",esc(ad(s.year||""))],["رقم الجزء",esc(ad(s.vol||""))],["رقم الصفحة",esc(ad(s.page||""))],["رابط المصدر",okUrl(s.url)?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>`:""],["ملاحظة",esc(s.note)]].filter(x=>x[1]);return (d.sources.length>1?`<div class="sno" id="src-${i+1}">مصدر ${ar(i+1)}</div>`:"")+`<table class="src">${r.map(x=>`<tr><th>${x[0]}</th><td>${x[1]}</td></tr>`).join("")}</table>`}).join(""):""}`}
+${fnBlock(d)}`}
 function pDoc(id){const d=allDocs().find(x=>x.id===id);if(!d)return nf();const t=M.top[(d.topics||[])[0]];
 return crumbs(t?[...chain(t.cat).map(x=>[x.name,"#c-"+x.id]),[t.name,"#t-"+t.id],[d.title,""]]:[[d.title,""]])+docView(d)+relHtml(d)+`<div class="act"><button data-act="cite" data-id="${esc(d.id)}">نسخ النص مع التوثيق</button><button data-act="link" data-id="${esc(d.id)}">نسخ رابط الوثيقة</button>${admin?`<a href="#studio-${esc(d.id)}">تعديل الوثيقة</a>`:""}</div>`}
 function pLatest(){return `<h1>أحدث الإضافات</h1>${S.docs.length?S.docs.slice(0,40).map(d=>`<div class="ms" style="margin-top:8px">${new Date(d.created||0).toLocaleDateString("ar-IQ-u-nu-arab",{year:"numeric",month:"long",day:"numeric"})}</div>${card(d)}`).join(""):`<p class="empty">لا توجد وثائق منشورة بعد.</p>`}`}
 function pAbout(){return `<h1>عن الموقع</h1><p class="ld">خِزانة أرشيف وثائقي يجمع نصوصًا ونقولًا وصور صفحات من مصادر الإمامية، ويصنفها في أقسام وموضوعات.</p>
-<h2>طريقة العمل</h2><p>لكل وثيقة صفحة مستقلة فيها النص المنقول بحروفه، ويُذكر مصدرها في نهايتها: العالم والكتاب والمحقق والدار والطبعة وسنة النشر والجزء والصفحة. وتُصنَّف الوثائق في أقسام وموضوعات، وتُعرض صور الصفحة الأصلية حين تتوفر. تُعرض الملاحظات التحريرية في مربع منفصل عن النص الأصلي.</p>
+<h2>طريقة العمل</h2><p>لكل وثيقة صفحة مستقلة فيها النص المنقول بحروفه، وتُحال مصادرها إلى حواشٍ في نهايتها: العالم والكتاب والمحقق والدار والطبعة وسنة النشر والجزء والصفحة. وتُصنَّف الوثائق في أقسام وموضوعات، وتُعرض صور الصفحة الأصلية حين تتوفر. تُعرض الملاحظات التحريرية في مربع منفصل عن النص الأصلي.</p>
 <h2>التنبيهات</h2><p>إدراج نص في الأرشيف يعني أنه منقول من المصدر المذكور، ولا يعني الحكم بثبوت الرواية عند أي طرف ولا بفهم معين لها. المرجع النهائي هو الكتاب المطبوع، فيُراجَع النص على الطبعة والصفحة المذكورتين قبل الاستشهاد به. وللمخالفين أن يعرضوا أقوالهم وردودهم من مصادرهم.</p>`}
 function pSearch(){const opt=(o,s)=>Object.entries(o).map(([k,v])=>`<option value="${k}"${k===s?" selected":""}>${v}</option>`).join("");
 return `<h1>البحث</h1><div class="sb"><input id="sq" value="${esc(Q.q)}" placeholder="كلمة من النص أو عنوان أو كتاب أو مؤلف أو موضوع" aria-label="بحث"></div>
@@ -680,6 +701,32 @@ seoSet('meta[name="twitter:title"]','content',title);seoSet('meta[name="twitter:
 if(B){const u=B+path;seoSet('link[rel=canonical]','href',u);seoProp("og:url",u);seoProp("og:image",B+"/og-image.png");seoSet('meta[name="twitter:image"]','content',B+"/og-image.png")}
 const l=$("#ld");if(l)l.textContent=ld?JSON.stringify(ld):""}catch(e){}}
 (function(){if(window.__AUTHCFG)return;document.head.querySelectorAll("[href*='__SITE_URL__'],[content*='__SITE_URL__']").forEach(e=>{["href","content"].forEach(a=>{const v=e.getAttribute(a);if(v&&v.includes("__SITE_URL__"))e.setAttribute(a,v.split("__SITE_URL__").join(""))})});const l=$("#ld");if(l)l.textContent=l.textContent.split("__SITE_URL__").join("")})();
+/* ---------- المصادر بنمط الحاشية ---------- */
+const FN={cur:null};
+const fnMark=k=>`<sup class="fnm" id="fnr-${k}" data-n="${k}" role="button" tabindex="0" aria-label="الحاشية ${ar(k)}">${ar(k)}</sup>`;
+function fnQuote(d){let h=d.html?sanitizeHtml(d.html):esc(d.text).replace(/\n/g,"<br>");const n=(d.sources||[]).length;if(!n)return h;let used=0;
+h=h.replace(/<span class="rf">\[([^\]]*)\]<\/span>(?:&nbsp;|\s)?/g,(m,x)=>{const k=+String(x).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g,"");if(k>=1&&k<=n){used++;return fnMark(k)}return m});
+if(!used){const marks=d.sources.map((_,i)=>fnMark(i+1)).join("");h=/<\/p>\s*$/.test(h)?h.replace(/<\/p>\s*$/,marks+"</p>"):h+marks}
+return h}
+function fnText(s){const a=(M.sch[s.sch]||{}).name||"",link=okUrl(s.url);
+const t=s.title?(link?`<a class="fnt" href="${esc(s.url)}" target="_blank" rel="noopener" title="فتح المصدر">${esc(s.title)}</a>`:`<b class="fnt">${esc(s.title)}</b>`):"";
+const parts=[esc(a),t,s.editor?"تحقيق: "+esc(s.editor):"",esc(s.pub),s.ed?"ط"+esc(ad(s.ed)):"",esc(ad(s.year||"")),s.vol?"ج"+esc(ad(s.vol)):"",s.page?"ص"+esc(ad(s.page)):""];
+let x=parts.filter(Boolean).join("، ")+".";if(s.note)x+=" ("+esc(s.note)+")";return x}
+function fnBlock(d){const L=d.sources||[];if(!L.length)return"";
+return `<div class="fns"><div class="fnh">${L.length>1?"الحواشي":"الحاشية"}</div>${L.map((s,i)=>`<div class="fni" id="fn-${i+1}"><span class="fnn">${ar(i+1)}</span><span class="fnb">${fnText(s)} <button type="button" class="fnback" data-back="${i+1}" title="العودة إلى موضع الإحالة" aria-label="العودة إلى النص">↩</button></span></div>`).join("")}</div>`}
+function fnFlash(el){if(!el)return;el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash")}
+function fnClose(){const p=document.getElementById("fnpop");if(p)p.hidden=true}
+function fnOpen(m){const d=FN.cur,n=+m.dataset.n;if(!d||!d.sources||!d.sources[n-1])return;let p=document.getElementById("fnpop");
+if(!p){p=document.createElement("div");p.id="fnpop";p.hidden=true;document.body.appendChild(p)}
+p.innerHTML=`<div>${fnText(d.sources[n-1])}</div><button type="button" class="fnjump" data-jump="${n}">عرض في الحاشية ↓</button>`;p.dataset.n=n;p.hidden=false;
+const r=m.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;let x=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8),y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);p.style.left=x+"px";p.style.top=y+"px"}
+document.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;
+const m=t.closest(".fnm");if(m){e.preventDefault();const p=document.getElementById("fnpop");if(p&&!p.hidden&&p.dataset.n===m.dataset.n){fnClose();return}fnOpen(m);return}
+const j=t.closest("[data-jump]");if(j){fnClose();fnFlash(document.getElementById("fn-"+j.dataset.jump));return}
+const b=t.closest("[data-back]");if(b){fnFlash(document.getElementById("fnr-"+b.dataset.back));return}
+if(!t.closest("#fnpop"))fnClose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")fnClose();if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("fnm")){e.preventDefault();fnOpen(e.target)}});
+addEventListener("scroll",fnClose,{passive:true});
 /* ---------- الإدارة ---------- */
 const FORMS={
 cat:{col:"cats",f:[["name","اسم القسم","t",1],["desc","الوصف","a"],["parent","القسم الأعلى","cat"]]},
@@ -929,7 +976,7 @@ else if(t.id==="qa-c"){const n=$("#qa-newc");if(n)n.hidden=t.value!=="__new"}
 else if(t.id==="fc"||t.id==="ft"){Q.cat=$("#fc").value;Q.type=$("#ft").value;runSearch()}
 else if(t.id==="up"){collect();for(const f of t.files){const r=await upload(f);if(r)A.edit.v.files.push(r)}route(false)}
 else if(t.dataset&&t.dataset.rep!==undefined){collect();const r=await upload(t.files[0]);if(r){const old=A.edit.v.files[+t.dataset.rep];A.edit.v.files[+t.dataset.rep]=r;if(old&&old.id&&!usedBy(old).filter(d=>d.id!==A.edit.id).length&&assets){try{await assets.delete(old.id)}catch(e){}}}route(false)}
-else if(t.id==="imp"){const f=t.files[0];if(!f)return;try{const d=JSON.parse(await f.text());let n=0;await wr(async()=>{for(const k of["cats","topics","scholars","docs","drafts"])for(const x of d[k]||[]){const{id,...rest}=x;if(!id)continue;await db.collection(k).doc(id).set(rest);n++}},"تم استيراد "+ar(n)+" عنصرًا");await logOp("استيراد","نسخة",String(n))}catch(er){toast("ملف غير صالح")}t.value=""}});
+else if(t.id==="imp"){const f=t.files[0];if(!f)return;try{const d=JSON.parse(await f.text());let n=0;if(await wr(async()=>{for(const k of["cats","topics","scholars","docs","drafts"])for(const x of d[k]||[]){const{id,...rest}=x;if(!id)continue;await db.collection(k).doc(id).set(rest);n++}},"تم الاستيراد")){toast("تم استيراد "+ar(n)+" عنصرًا");await logOp("استيراد","نسخة",String(n))}}catch(er){toast("ملف غير صالح")}t.value=""}});
 document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;const t=e.target&&e.target.id;if(t==="lg-pass"||t==="lg-email"){const b=$("[data-act=login]");if(b)ACT.login(b)}else if(t==="rg-pass2"){const b=$("[data-act=regnew]");if(b)ACT.regnew(b)}});
 document.addEventListener("input",e=>{if(e.target.id==="sq"){Q.q=e.target.value;runSearch()}});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&/^studio/.test(location.hash.slice(1))&&A.edit&&$("#pp").hidden){if(e.key==="s"||e.key==="S"){e.preventDefault();clearTimeout(AT);ASV="";autoSave()}else if(e.key==="Enter"){e.preventDefault();ACT.publish()}}
